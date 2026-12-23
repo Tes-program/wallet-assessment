@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
-import { Pool, QueryResult, QueryResultRow } from 'pg';
+import { Pool, QueryResult, QueryResultRow, PoolClient } from 'pg';
 import { loadConfig } from '../config';
+import { isRetryable } from './pg-errors';
 
 @Injectable()
 export class DatabaseService implements OnApplicationShutdown {
@@ -22,6 +23,26 @@ export class DatabaseService implements OnApplicationShutdown {
 
   query<T extends QueryResultRow>(sql: string, params: unknown[] = []): Promise<QueryResult<T>> {
     return this.pool.query<T>(sql, params);
+  }
+
+  async transaction<T>(work: (tx: PoolClient) => Promise<T>, maxAttempts = 3): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      const client = await this.pool.connect();
+      let broken = false;
+      try {
+        await client.query('BEGIN');
+        const result = await work(client);
+        await client.query('COMMIT');
+        return result;
+      } catch (err) {
+        // A connection that cannot roll back must not go back into the pool.
+        await client.query('ROLLBACK').catch(() => (broken = true));
+        if (attempt >= maxAttempts || !isRetryable(err)) throw err;
+        this.logger.warn(`Retrying transaction after a conflict (attempt ${attempt})`);
+      } finally {
+        client.release(broken);
+      }
+    }
   }
 
   async onApplicationShutdown(): Promise<void> {
