@@ -1,0 +1,102 @@
+ledger_entries: 200000; busiest wallet: 34057; quietest wallet: 114
+
+=== A. busiest wallet, first page
+median execution of 7 runs: 1.512 ms
+Limit  (cost=0.85..21.21 rows=21 width=145) (actual time=0.059..0.158 rows=21 loops=1)
+  Buffers: shared hit=90
+  ->  Nested Loop  (cost=0.85..33328.41 rows=34373 width=145) (actual time=0.058..0.155 rows=21 loops=1)
+        Buffers: shared hit=90
+        ->  Index Scan using ledger_entries_wallet_history_idx on ledger_entries l  (cost=0.42..11202.59 rows=34373 width=54) (actual time=0.026..0.032 rows=21 loops=1)
+              Index Cond: (wallet_id = '44c14cbb-c4a9-4eda-9b36-66e4885e00bb'::uuid)
+              Buffers: shared hit=6
+        ->  Memoize  (cost=0.43..0.68 rows=1 width=75) (actual time=0.004..0.004 rows=1 loops=21)
+              Cache Key: l.transaction_id
+              Cache Mode: logical
+              Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 4kB
+              Buffers: shared hit=84
+              ->  Index Scan using transactions_pkey on transactions t  (cost=0.42..0.67 rows=1 width=75) (actual time=0.003..0.003 rows=1 loops=21)
+                    Index Cond: (id = l.transaction_id)
+                    Buffers: shared hit=84
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.405 ms
+Execution Time: 1.341 ms
+
+=== B. busiest wallet, debits of at least 1000 (the brief example)
+median execution of 7 runs: 0.248 ms
+Limit  (cost=0.84..34.04 rows=21 width=145) (actual time=0.038..0.143 rows=21 loops=1)
+  Buffers: shared hit=98
+  ->  Nested Loop  (cost=0.84..27043.34 rows=17102 width=145) (actual time=0.037..0.140 rows=21 loops=1)
+        Buffers: shared hit=98
+        ->  Index Scan using ledger_entries_wallet_history_idx on ledger_entries l  (cost=0.42..11374.46 rows=17102 width=54) (actual time=0.018..0.052 rows=21 loops=1)
+              Index Cond: (wallet_id = '44c14cbb-c4a9-4eda-9b36-66e4885e00bb'::uuid)
+              Filter: ((amount >= '1000'::bigint) AND (direction = 'debit'::text))
+              Rows Removed by Filter: 111
+              Buffers: shared hit=14
+        ->  Index Scan using transactions_pkey on transactions t  (cost=0.42..0.91 rows=1 width=75) (actual time=0.002..0.002 rows=1 loops=21)
+              Index Cond: (id = l.transaction_id)
+              Buffers: shared hit=84
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.385 ms
+Execution Time: 0.248 ms
+
+=== C. busiest wallet, page from the middle of its history
+median execution of 7 runs: 0.247 ms
+Limit  (cost=0.84..32.75 rows=21 width=145) (actual time=0.047..0.147 rows=21 loops=1)
+  Buffers: shared hit=90
+  ->  Nested Loop  (cost=0.84..26292.74 rows=17304 width=145) (actual time=0.046..0.143 rows=21 loops=1)
+        Buffers: shared hit=90
+        ->  Index Scan using ledger_entries_wallet_history_idx on ledger_entries l  (cost=0.42..10534.98 rows=17304 width=54) (actual time=0.025..0.031 rows=21 loops=1)
+              Index Cond: ((wallet_id = '44c14cbb-c4a9-4eda-9b36-66e4885e00bb'::uuid) AND (ROW(created_at, id) < ROW('2026-06-25 03:05:13.377+00'::timestamp with time zone, '100600'::bigint)))
+              Buffers: shared hit=6
+        ->  Index Scan using transactions_pkey on transactions t  (cost=0.42..0.91 rows=1 width=75) (actual time=0.003..0.003 rows=1 loops=21)
+              Index Cond: (id = l.transaction_id)
+              Buffers: shared hit=84
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.363 ms
+Execution Time: 0.247 ms
+
+=== D. quietest wallet, first page
+median execution of 7 runs: 0.195 ms
+Limit  (cost=0.84..246.54 rows=21 width=145) (actual time=0.037..0.128 rows=21 loops=1)
+  Buffers: shared hit=109
+  ->  Nested Loop  (cost=0.84..1744.14 rows=149 width=145) (actual time=0.037..0.125 rows=21 loops=1)
+        Buffers: shared hit=109
+        ->  Index Scan using ledger_entries_wallet_history_idx on ledger_entries l  (cost=0.42..586.58 rows=149 width=54) (actual time=0.015..0.030 rows=21 loops=1)
+              Index Cond: (wallet_id = '78d24e5e-cd2e-45e2-9eb0-3f07b3ee6cb9'::uuid)
+              Buffers: shared hit=25
+        ->  Index Scan using transactions_pkey on transactions t  (cost=0.42..7.76 rows=1 width=75) (actual time=0.003..0.003 rows=1 loops=21)
+              Index Cond: (id = l.transaction_id)
+              Buffers: shared hit=84
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.292 ms
+Execution Time: 0.176 ms
+
+=== E. busiest wallet, a filter that matches nothing
+median execution of 7 runs: 13.662 ms
+Limit  (cost=4078.16..4078.16 rows=3 width=145) (actual time=12.137..12.139 rows=0 loops=1)
+  Buffers: shared hit=2651
+  ->  Sort  (cost=4078.16..4078.16 rows=3 width=145) (actual time=12.135..12.137 rows=0 loops=1)
+        Sort Key: l.created_at DESC, l.id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=2651
+        ->  Nested Loop  (cost=1094.64..4078.13 rows=3 width=145) (actual time=12.123..12.125 rows=0 loops=1)
+              Buffers: shared hit=2651
+              ->  Bitmap Heap Scan on ledger_entries l  (cost=1094.22..4052.81 rows=3 width=54) (actual time=12.122..12.123 rows=0 loops=1)
+                    Recheck Cond: (wallet_id = '44c14cbb-c4a9-4eda-9b36-66e4885e00bb'::uuid)
+                    Filter: (amount >= '1000000000'::bigint)
+                    Rows Removed by Filter: 34057
+                    Heap Blocks: exact=2443
+                    Buffers: shared hit=2651
+                    ->  Bitmap Index Scan on ledger_entries_wallet_history_idx  (cost=0.00..1094.22 rows=34373 width=0) (actual time=2.124..2.125 rows=34057 loops=1)
+                          Index Cond: (wallet_id = '44c14cbb-c4a9-4eda-9b36-66e4885e00bb'::uuid)
+                          Buffers: shared hit=208
+              ->  Index Scan using transactions_pkey on transactions t  (cost=0.42..8.44 rows=1 width=75) (never executed)
+                    Index Cond: (id = l.transaction_id)
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.435 ms
+Execution Time: 12.277 ms

@@ -23,6 +23,20 @@ curl localhost:3000/wallets/<walletId>/balance
 
 Amounts are integers in kobo.
 
+## Transaction history
+
+```bash
+curl 'localhost:3000/wallets/<walletId>/transactions?type=debit&limit=20&minAmount=1000'
+```
+
+Newest first. Filters: `type` (debit = outgoing, credit = incoming), `transactionType` (transfer, deposit),
+`from` (inclusive) and `to` (exclusive) as ISO 8601 with a time zone, `minAmount`, `maxAmount` (kobo, inclusive),
+`limit` (1-100, default 20). Pass `nextCursor` back as `cursor`, with the same filters.
+
+## Sample data and performance
+
+`npm run seed` adds 100,000 consistent transactions to `DATABASE_URL`. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
 ## Notification worker
 
 Run `npm run worker` in a second terminal. Take the simulated provider down or up:
