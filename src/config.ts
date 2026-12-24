@@ -17,3 +17,10 @@ export const loadConfig = () => ({
   port: positiveInt('PORT', 3000),
   dbPoolMax: positiveInt('DB_POOL_MAX', 10),
 });
+
+export const loadWorkerConfig = () => ({
+  maxAttempts: positiveInt('NOTIFICATION_MAX_ATTEMPTS', 8),
+  leaseMs: positiveInt('NOTIFICATION_LEASE_MS', 30_000),
+  backoffMs: positiveInt('NOTIFICATION_BACKOFF_MS', 5_000),
+  pollMs: positiveInt('NOTIFICATION_POLL_MS', 500),
+});

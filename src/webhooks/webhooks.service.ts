@@ -4,6 +4,7 @@ import { toKobo } from '../common/money';
 import { required } from '../config';
 import { DatabaseService } from '../database/database.service';
 import { isPgError, PG_UNIQUE_VIOLATION } from '../database/pg-errors';
+import { enqueueNotifications } from '../notifications/enqueue';
 import { Deposit, parseDeposit, Rejection } from './parse-deposit';
 import { isValidSignature } from './signature';
 
@@ -144,6 +145,7 @@ export class WebhooksService {
        VALUES ($1, $2, 'credit', $3, $4)`,
       [transactionId, walletId, amount, updated.rows[0].balance],
     );
+    await enqueueNotifications(tx, transactionId);
     return { httpStatus: 200, outcome: 'credited', message: 'Deposit credited', transactionId };
   }
 

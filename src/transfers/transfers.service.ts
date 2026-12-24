@@ -8,6 +8,7 @@ import {
 import { PoolClient } from 'pg';
 import { toKobo } from '../common/money';
 import { DatabaseService } from '../database/database.service';
+import { enqueueNotifications } from '../notifications/enqueue';
 import { CreateTransferDto } from './create-transfer.dto';
 
 interface TransferRow {
@@ -93,6 +94,7 @@ export class TransfersService {
 
     await this.post(tx, transactionId, sourceWalletId, 'debit', amount);
     await this.post(tx, transactionId, destinationWalletId, 'credit', amount);
+    await enqueueNotifications(tx, transactionId);
 
     return { transfer: toTransfer(inserted.rows[0]), created: true };
   }

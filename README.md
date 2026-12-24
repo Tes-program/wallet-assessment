@@ -23,6 +23,18 @@ curl localhost:3000/wallets/<walletId>/balance
 
 Amounts are integers in kobo.
 
+## Notification worker
+
+Run `npm run worker` in a second terminal. Take the simulated provider down or up:
+
+```bash
+docker compose exec postgres psql -U wallet -d wallet -c 'UPDATE sim_provider_control SET available = false'
+```
+
+Jobs that ran out of attempts: `SELECT * FROM notification_jobs WHERE status = 'dead'`.
+After fixing the cause, requeue them with
+`UPDATE notification_jobs SET status = 'pending', attempts = 0, available_at = now() WHERE status = 'dead'`.
+
 ## Simulating a PaymentX deposit
 
 Set `PAYMENTX_WEBHOOK_SECRET` in `.env`, save a payload as `payload.json`:

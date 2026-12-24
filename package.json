@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "dev": "npm run build && npm start",
+    "worker": "npm run build && node dist/worker.js",
     "migrate": "npm run build && node dist/database/migrate.js",
     "test": "npm run build && jest --runInBand"
   },
