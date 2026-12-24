@@ -3,3 +3,5 @@ dist
 .env
 coverage
 docs/brief.pdf
+payload.json
+report.json

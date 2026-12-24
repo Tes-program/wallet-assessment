@@ -1,5 +1,7 @@
 # Known limitations
 
+Requirement-by-requirement status: [REQUIREMENTS.md](REQUIREMENTS.md).
+
 ## Assumptions
 - One currency (NGN); amounts are integers in kobo. Ids are UUIDs (the brief's `wallet-001` is illustrative).
 - `type` in history means debit or credit; `transactionType` means transfer or deposit.

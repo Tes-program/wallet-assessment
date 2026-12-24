@@ -17,7 +17,7 @@ migrations/                                   numbered SQL files, applied once e
 ```mermaid
 erDiagram
     customers ||--o{ wallets : owns
-    wallets ||--o{ transactions : "source (transfers only)"
+    wallets |o--o{ transactions : "source (transfers only)"
     wallets ||--o{ transactions : destination
     transactions ||--|{ ledger_entries : "debit and credit"
     wallets |o--o{ ledger_entries : affects

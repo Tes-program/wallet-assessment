@@ -9,9 +9,11 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "dev": "npm run build && npm start",
+    "start:all": "npm run build && exec node scripts/start-all.js",
+    "provider": "node scripts/provider.js",
     "reconcile": "npm run build --silent && node dist/reconcile.js",
     "seed": "node scripts/seed.js",
-    "worker": "npm run build && node dist/worker.js",
+    "worker": "npm run build && exec node dist/worker.js",
     "migrate": "npm run build && node dist/database/migrate.js",
     "test": "npm run build && jest --runInBand"
   },
