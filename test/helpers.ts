@@ -27,6 +27,14 @@ export async function fund(db: DatabaseService, walletId: string, amount: number
   });
 }
 
+/** Polls until the condition holds, or fails after five seconds. */
+export async function waitFor(condition: () => Promise<boolean>): Promise<void> {
+  for (let waited = 0; !(await condition()); waited += 20) {
+    if (waited > 5000) throw new Error('Timed out waiting for a condition');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
 /**
  * Forces requests to overlap: holds the wallet's row lock, starts them all, waits until
  * every one is blocked in PostgreSQL, then releases. Without this, "concurrent" tests
