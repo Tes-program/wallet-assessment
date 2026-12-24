@@ -174,7 +174,8 @@ can move money from any wallet.**
 ## Observability
 JSON logs, one line each. Every request has an `x-request-id` and an access line (route pattern, status, duration).
 Transfer and webhook lines carry the client or provider reference and transaction id. Unexpected errors are logged with
-code and stack; job failures with job and transaction id. Names, emails, bodies, signatures and secrets are not logged.
+code and stack; failed job attempts with job and transaction id (a job marked dead because its worker never reported
+back is logged with the job id only). Names, emails, bodies, signatures and secrets are not logged.
 `GET /health` checks that the API can query the database; it does not check the worker.
 
 ### Metrics and alerts to add before production

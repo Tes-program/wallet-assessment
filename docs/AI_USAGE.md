@@ -17,7 +17,8 @@ What I verified myself:
 - The full suite passed (126 of 126).
 - With seven safeguards removed one at a time, at least one test failed each time. Some safeguards rely on a single
   test.
-- Not covered: a reused event ID, the deposit notification insert, and disabled discrepancy detection.
+- Not covered by that removal check: a reused event ID, the deposit notification insert, and disabled discrepancy
+  detection. The test suite does have tests in these areas.
 
 ## Problems found in AI-generated or existing work
 Found by the AI during the work, then fixed:
