@@ -10,6 +10,10 @@ export async function fund(db: DatabaseService, walletId: string, amount: number
        VALUES ('deposit', $1, $2, $3) RETURNING id`,
       [`TEST-${randomUUID()}`, walletId, amount],
     );
+    await tx.query('INSERT INTO payment_events (event_id, transaction_id) VALUES ($1, $2)', [
+      `TEST-${randomUUID()}`,
+      rows[0].id,
+    ]);
     await tx.query(
       `INSERT INTO ledger_entries (transaction_id, system_account, direction, amount, created_at)
        VALUES ($1, 'PAYMENTX_CLEARING', 'debit', $2, coalesce($3, clock_timestamp()))`,

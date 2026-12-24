@@ -49,15 +49,23 @@ export class WebhooksService {
       if (deposit instanceof Rejection) {
         const result: WebhookResult = { httpStatus: deposit.status, outcome: 'rejected', message: deposit.reason };
         await this.record(this.db, deliveryId, result);
-        return result;
+        return this.logged(deliveryId, result);
       }
-      return await this.apply(deliveryId, deposit);
+      return this.logged(deliveryId, await this.apply(deliveryId, deposit), deposit);
     } catch (err) {
       await this.db
         .query(`UPDATE webhook_deliveries SET outcome = 'failed' WHERE id = $1`, [deliveryId])
         .catch(() => this.logger.error(`Could not mark delivery ${deliveryId} as failed`));
       throw err;
     }
+  }
+
+  /** Called only once the outcome is committed. */
+  private logged(deliveryId: string, result: WebhookResult, deposit?: Deposit): WebhookResult {
+    const { outcome, message: reason, transactionId } = result;
+    const ids = { eventId: deposit?.eventId, reference: deposit?.reference, transactionId };
+    this.logger.log({ event: 'webhook', deliveryId, outcome, reason, ...ids });
+    return result;
   }
 
   /**
@@ -171,6 +179,5 @@ export class WebhooksService {
         result.transactionId ?? null,
       ],
     );
-    this.logger.log(`Delivery ${deliveryId}: ${result.outcome} (${result.message})`);
   }
 }

@@ -1,7 +1,9 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
+  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -34,13 +36,28 @@ const toTransfer = (row: TransferRow) => ({
 
 @Injectable()
 export class TransfersService {
+  private readonly logger = new Logger(TransfersService.name);
+
   constructor(private readonly db: DatabaseService) {}
 
   async create(dto: CreateTransferDto) {
     if (dto.sourceWalletId === dto.destinationWalletId) {
       throw new BadRequestException('Source and destination wallets must differ');
     }
-    return this.db.transaction((tx) => this.execute(tx, dto));
+    const { reference, sourceWalletId } = dto;
+    try {
+      const result = await this.db.transaction((tx) => this.execute(tx, dto));
+      // Logged after commit, so the line never describes money that was rolled back.
+      const outcome = result.created ? 'created' : 'replayed';
+      this.logger.log({ event: 'transfer', outcome, reference, sourceWalletId, transactionId: result.transfer.id });
+      return result;
+    } catch (err) {
+      if (err instanceof HttpException) {
+        const rejection = { status: err.getStatus(), reason: err.message };
+        this.logger.warn({ event: 'transfer_rejected', reference, sourceWalletId, ...rejection });
+      }
+      throw err;
+    }
   }
 
   async findById(id: string) {

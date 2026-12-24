@@ -63,3 +63,17 @@ curl -X POST localhost:3000/webhooks/paymentx -H 'content-type: application/json
   -H "x-paymentx-signature: $(node scripts/sign-webhook.js payload.json)" \
   --data-binary @payload.json
 ```
+
+## Reconciliation
+
+```bash
+npm run reconcile    # JSON report; exit code 0 consistent, 2 discrepancies, 1 could not run
+```
+
+Read-only. It checks each wallet balance against its ledger, that each transaction has a matching debit and credit,
+running balances, and that each deposit has a payment event. Wallets open at zero, so the opening balance is always 0.
+To see it fail, apply `scripts/fixtures/discrepancy.sql` to a **throwaway** database.
+
+## Logs
+
+The API and worker write one JSON object per line. Every response carries `x-request-id`; send your own to trace a call.
