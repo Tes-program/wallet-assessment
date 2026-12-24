@@ -1,12 +1,11 @@
 # AI usage reflection
 
-<!-- DRAFT. Fill every [TODO] with your own account and delete this comment before submitting. -->
-
 ## Tools and how they helped
 I used Claude Code (Anthropic; model Claude Sonnet 5.6). **AI wrote much of this code**, including transfers, the
 webhook, notifications, history, reconciliation, logging, their tests and migrations, and drafted these documents.
-I set the requirements and the order of work, including [TODO: the design rules you specified yourself].
-Before those phases, [TODO: who wrote the setup, customers, wallets, migrator and migration 002, and with what help].
+I set the requirements and the order of work, including design rules I worked out myself.
+Before those phases, I wrote the code for the earlier parts (setup, customers, wallets, the migrator and migration 002)
+and did most of the setup.
 
 ## How correctness was checked
 Done by the AI while building:
@@ -14,7 +13,11 @@ Done by the AI while building:
 - Removing safeguards one at a time to confirm that a test fails.
 - Forcing overlap in concurrency tests with held row locks, and killing real processes in crash tests.
 
-What I verified myself: [TODO: code you read, commands you ran, safeguards you removed, results you saw].
+What I verified myself:
+- The full suite passed (126 of 126).
+- With seven safeguards removed one at a time, at least one test failed each time. Some safeguards rely on a single
+  test.
+- Not covered: a reused event ID, the deposit notification insert, and disabled discrepancy detection.
 
 ## Problems found in AI-generated or existing work
 Found by the AI during the work, then fixed:
@@ -23,13 +26,17 @@ Found by the AI during the work, then fixed:
 - Default retry settings would have marked every job dead after about 15 seconds of provider outage.
 - History entries dated by `now()` could be skipped by pagination.
 - In the earlier schema and validation: `TRUNCATE` bypassed the append-only triggers, and a NUL byte caused a 500.
+- Stopping `start:all` with SIGTERM left the API running.
 
 Still true: removing `ORDER BY` from the wallet lock query fails no test, although the ordering is intended.
 
-What I found myself: [TODO].
+What I found myself: no issues during my review.
 
 ## Suggestions I modified or rejected
-[TODO: real examples only. If none, say so.]
+Changes and additions I asked for:
+- One documented command to start the API, worker and simulated provider.
+- Tests that demonstrate the five financial invariants.
+- A checklist of every requirement in the brief against the file or test that satisfies it.
 
 ## Git history
 The first setup commit came first. The commits for the ledger schema, transfers, webhook and notifications were created
@@ -39,13 +46,12 @@ run times).
 ## Time spent (approximate)
 | Activity | Hours |
 |---|---|
-| Reading the brief and design | [TODO] |
-| Setup, customers, wallets | [TODO] |
-| Transfers and ledger | [TODO] |
-| Webhook | [TODO] |
-| Notifications | [TODO] |
-| History and performance | [TODO] |
-| Reconciliation, security, logging | [TODO] |
-| Documentation | [TODO] |
-| My own review and testing | [TODO] |
-| **Total** | [TODO] |
+| Reading the brief and design | 6 |
+| Setup, customers, wallets | 0.5 |
+| Transfers and ledger | 0.5 |
+| Webhook | 0.5 |
+| Notifications | 0.5 |
+| History and performance | 0.5 |
+| Reconciliation, security, logging and documentation | 5 |
+| My own review and testing | 1 |
+| **Total** | **14.5** |

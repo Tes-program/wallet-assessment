@@ -128,7 +128,7 @@ Checked against the assessment brief. **Met**, **Partial** or **Missing**. Test 
 | README steps work from a fresh clone | Met | Run on 2026-12-24 on the same machine, with the database moved to port 5544 |
 | No committed credentials | Met | `.env` is ignored |
 | Git history reflects the process | **Partial** | See the note in [AI_USAGE.md](AI_USAGE.md): early commits were made afterwards |
-| AI usage reflection | **Partial** | Draft with `[TODO]` markers for the candidate |
-| Approximate time breakdown | **Missing** | Table in [AI_USAGE.md](AI_USAGE.md) is empty |
-| 12-hour timebox | Unknown | Not tracked |
-| Submitted Git repository | **Missing** | No remote yet |
+| AI usage reflection | Met | [AI_USAGE.md](AI_USAGE.md) |
+| Approximate time breakdown | Met | Table in [AI_USAGE.md](AI_USAGE.md) |
+| 12-hour timebox | **Over** | About 14.5 hours, from the time breakdown |
+| Submitted Git repository | Met | https://github.com/Tes-program/wallet-assessment |
