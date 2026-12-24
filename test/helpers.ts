@@ -3,7 +3,7 @@ import { Client } from 'pg';
 import { DatabaseService } from '../src/database/database.service';
 
 /** Funds a wallet the way a real deposit would, so the ledger still explains the balance. */
-export async function fund(db: DatabaseService, walletId: string, amount: number): Promise<void> {
+export async function fund(db: DatabaseService, walletId: string, amount: number, at?: string): Promise<void> {
   await db.transaction(async (tx) => {
     const { rows } = await tx.query<{ id: string }>(
       `INSERT INTO transactions (type, reference, destination_wallet_id, amount)
@@ -11,18 +11,18 @@ export async function fund(db: DatabaseService, walletId: string, amount: number
       [`TEST-${randomUUID()}`, walletId, amount],
     );
     await tx.query(
-      `INSERT INTO ledger_entries (transaction_id, system_account, direction, amount)
-       VALUES ($1, 'PAYMENTX_CLEARING', 'debit', $2)`,
-      [rows[0].id, amount],
+      `INSERT INTO ledger_entries (transaction_id, system_account, direction, amount, created_at)
+       VALUES ($1, 'PAYMENTX_CLEARING', 'debit', $2, coalesce($3, clock_timestamp()))`,
+      [rows[0].id, amount, at],
     );
     const wallet = await tx.query<{ balance: string }>(
       'UPDATE wallets SET balance = balance + $2 WHERE id = $1 RETURNING balance',
       [walletId, amount],
     );
     await tx.query(
-      `INSERT INTO ledger_entries (transaction_id, wallet_id, direction, amount, balance_after)
-       VALUES ($1, $2, 'credit', $3, $4)`,
-      [rows[0].id, walletId, amount, wallet.rows[0].balance],
+      `INSERT INTO ledger_entries (transaction_id, wallet_id, direction, amount, balance_after, created_at)
+       VALUES ($1, $2, 'credit', $3, $4, coalesce($5, clock_timestamp()))`,
+      [rows[0].id, walletId, amount, wallet.rows[0].balance, at],
     );
   });
 }

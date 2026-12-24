@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { toKobo } from '../common/money';
 import { DatabaseService } from '../database/database.service';
 import { isPgError, PG_FOREIGN_KEY_VIOLATION } from '../database/pg-errors';
+import { HistoryQueryDto } from './history-query.dto';
+import { buildHistoryQuery, decodeCursor, encodeCursor } from './history.query';
 
 interface WalletRow {
   id: string;
@@ -10,6 +12,33 @@ interface WalletRow {
   balance: string;
   created_at: Date;
 }
+
+interface HistoryRow {
+  id: string;
+  transaction_id: string;
+  direction: 'debit' | 'credit';
+  amount: string;
+  balance_after: string;
+  at: string;
+  transaction_type: 'transfer' | 'deposit';
+  reference: string;
+  source_wallet_id: string | null;
+  destination_wallet_id: string;
+}
+
+const toHistoryItem = (row: HistoryRow) => ({
+  id: row.id,
+  transactionId: row.transaction_id,
+  transactionType: row.transaction_type,
+  type: row.direction,
+  direction: row.direction === 'debit' ? 'outgoing' : 'incoming',
+  amount: toKobo(row.amount),
+  balanceAfter: toKobo(row.balance_after),
+  reference: row.reference,
+  // A deposit comes from outside: there is no other wallet.
+  counterpartyWalletId: row.direction === 'debit' ? row.destination_wallet_id : row.source_wallet_id,
+  createdAt: row.at,
+});
 
 const COLUMNS = 'id, customer_id, currency, balance, created_at';
 
@@ -43,5 +72,26 @@ export class WalletsService {
     const { rows } = await this.db.query<WalletRow>(`SELECT ${COLUMNS} FROM wallets WHERE id = $1`, [id]);
     if (!rows[0]) throw new NotFoundException('Wallet not found');
     return toWallet(rows[0]);
+  }
+
+  /** Newest first. */
+  async history(walletId: string, query: HistoryQueryDto) {
+    const { minAmount, maxAmount, from, to, cursor, limit } = query;
+    if (minAmount && maxAmount && minAmount > maxAmount) {
+      throw new BadRequestException('minAmount must not exceed maxAmount');
+    }
+    if (from && to && Date.parse(from) >= Date.parse(to)) throw new BadRequestException('from must be before to');
+    const after = cursor === undefined ? null : decodeCursor(cursor);
+    if (cursor !== undefined && !after) throw new BadRequestException('Invalid cursor');
+    await this.findById(walletId); // 404 rather than an empty list for an unknown wallet
+
+    const { sql, params } = buildHistoryQuery(walletId, query, after);
+    const { rows } = await this.db.query<HistoryRow>(sql, params);
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      data: page.map(toHistoryItem),
+      nextCursor: rows.length > limit ? encodeCursor({ at: last.at, id: last.id }) : null,
+    };
   }
 }

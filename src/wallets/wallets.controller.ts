@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { CreateWalletDto } from './create-wallet.dto';
+import { HistoryQueryDto } from './history-query.dto';
 import { WalletsService } from './wallets.service';
 
 // Production: the auth layer supplies the caller's customer id, and every
@@ -16,6 +17,11 @@ export class WalletsController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.wallets.findById(id);
+  }
+
+  @Get(':id/transactions')
+  history(@Param('id', ParseUUIDPipe) id: string, @Query() query: HistoryQueryDto) {
+    return this.wallets.history(id, query);
   }
 
   @Get(':id/balance')
